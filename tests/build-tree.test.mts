@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildTree, countTree, type RawTreeEntry, type TreeItem } from "../lib/repo/build-tree.ts";
+import {
+  buildTree,
+  countDirectoryContents,
+  countTree,
+  type RawTreeEntry,
+  type TreeItem,
+} from "../lib/repo/build-tree.ts";
 
 function names(items: TreeItem[]): string[] {
   return items.map((item) => item.name);
@@ -105,4 +111,24 @@ test("keeps a folder when a file path and folder path conflict", () => {
   assert.equal(tree[0].kind, "directory");
   assert.equal(tree[0].size, null);
   assert.deepEqual(names(tree[0].children), ["inside.txt"]);
+});
+
+test("counts files and subfolders inside a folder at every depth", () => {
+  const tree = buildTree([
+    { path: "src/index.ts", type: "blob", size: 10 },
+    { path: "src/components", type: "tree" },
+    { path: "src/components/Button.tsx", type: "blob", size: 20 },
+    { path: "src/components/forms", type: "tree" },
+    { path: "src/components/forms/Input.tsx", type: "blob", size: 30 },
+    { path: "empty", type: "tree" },
+  ]);
+
+  const src = tree.find((item) => item.name === "src");
+  const empty = tree.find((item) => item.name === "empty");
+
+  assert.ok(src);
+  assert.ok(empty);
+  assert.deepEqual(countDirectoryContents(src), { files: 3, subfolders: 2 });
+  assert.deepEqual(countDirectoryContents(src.children[0]), { files: 2, subfolders: 1 });
+  assert.deepEqual(countDirectoryContents(empty), { files: 0, subfolders: 0 });
 });

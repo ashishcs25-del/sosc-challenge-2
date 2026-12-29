@@ -1,118 +1,11 @@
 import type { RepositoryStructure } from "@/lib/repo/get-repository-structure";
-import type { TreeItem } from "@/lib/repo/build-tree";
-import { explainDirectory, explainFile } from "@/lib/repo/explanations";
-import { ExplanationLine } from "./explanation-badge";
+import { pluralize } from "@/lib/format";
+import { RepositoryExplorer } from "./repository-explorer";
 import { RepositoryOverview } from "./repository-overview";
-import { AlertIcon, ChevronRightIcon, FileIcon, FolderIcon } from "./icons";
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-
-  const units = ["KB", "MB", "GB"];
-  let value = bytes / 1024;
-  let unitIndex = 0;
-
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${value >= 10 ? Math.round(value) : value.toFixed(1)} ${units[unitIndex]}`;
-}
-
-function pluralize(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
-interface TreeListProps {
-  items: TreeItem[];
-  depth: number;
-  topLevelOnly: boolean;
-}
-
-function TreeList({ items, depth, topLevelOnly }: TreeListProps) {
-  return (
-    <ul
-      className={
-        depth === 0
-          ? "mt-4 space-y-1"
-          : "mt-1 ml-4 space-y-1 border-l border-zinc-200 pl-3 dark:border-zinc-800"
-      }
-    >
-      {items.map((item) => {
-        const explanation =
-          item.kind === "directory"
-            ? explainDirectory(item, { contentsAvailable: !topLevelOnly })
-            : explainFile(item);
-
-        return (
-        <li key={item.path}>
-          {item.kind === "directory" && topLevelOnly ? (
-            <div className="rounded-lg px-2 py-1.5 text-sm">
-              <div className="flex items-center gap-2">
-                <FolderIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span className="min-w-0 break-all font-medium text-zinc-800 dark:text-zinc-200">
-                  {item.name}
-                </span>
-                <span className="ml-auto shrink-0 pl-2 text-xs text-zinc-400 dark:text-zinc-500">
-                  Folder
-                </span>
-              </div>
-              <ExplanationLine explanation={explanation} className="mt-1 pl-6" />
-            </div>
-          ) : item.kind === "directory" ? (
-            <details className="group">
-              <summary className="flex cursor-pointer list-none items-start gap-2 rounded-lg px-2 py-1.5 text-sm text-zinc-800 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:text-zinc-200 dark:hover:bg-zinc-800/70 [&::-webkit-details-marker]:hidden">
-                <ChevronRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400 transition-transform group-open:rotate-90 dark:text-zinc-500" />
-                <FolderIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="min-w-0 break-all font-medium">{item.name}</span>
-                    <span className="shrink-0 text-xs tabular-nums text-zinc-400 dark:text-zinc-500">
-                      {pluralize(item.children.length, "item", "items")}
-                    </span>
-                  </span>
-                  <ExplanationLine explanation={explanation} className="mt-0.5" />
-                </span>
-              </summary>
-
-              {item.children.length > 0 ? (
-                <TreeList items={item.children} depth={depth + 1} topLevelOnly={false} />
-              ) : (
-                <p className="mt-1 ml-4 border-l border-zinc-200 py-1 pl-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                  This folder is empty.
-                </p>
-              )}
-            </details>
-          ) : (
-            <div className="rounded-lg px-2 py-1.5 text-sm">
-              <div className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-4 w-4 shrink-0" />
-                <FileIcon className="h-4 w-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
-                <span className="min-w-0 break-all text-zinc-700 dark:text-zinc-300">
-                  {item.name}
-                </span>
-                {item.size !== null ? (
-                  <span className="ml-auto shrink-0 pl-2 text-xs tabular-nums text-zinc-400 dark:text-zinc-500">
-                    {formatFileSize(item.size)}
-                  </span>
-                ) : null}
-              </div>
-              <ExplanationLine explanation={explanation} className="mt-1 pl-12" />
-            </div>
-          )}
-        </li>
-        );
-      })}
-    </ul>
-  );
-}
+import { AlertIcon } from "./icons";
 
 export function RepositoryView({ repository }: { repository: RepositoryStructure }) {
-  const hasDirectories = repository.tree.some((item) => item.kind === "directory");
-  const showOpenHint = !repository.topLevelOnly && hasDirectories && repository.tree.length > 0;
+  const showInteractionHint = repository.tree.length > 0;
   const folderCount = repository.topLevelOnly
     ? pluralize(repository.counts.directories, "top-level folder", "top-level folders")
     : pluralize(repository.counts.directories, "folder", "folders");
@@ -121,7 +14,7 @@ export function RepositoryView({ repository }: { repository: RepositoryStructure
     : pluralize(repository.counts.files, "file", "files");
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm shadow-zinc-900/[0.03] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
+    <article className="overflow-clip rounded-2xl border border-zinc-200 bg-white shadow-sm shadow-zinc-900/[0.03] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
       <header className="border-b border-zinc-200 p-6 sm:p-7 dark:border-zinc-800">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
@@ -207,9 +100,9 @@ export function RepositoryView({ repository }: { repository: RepositoryStructure
           >
             Folders and files
           </h3>
-          {showOpenHint ? (
+          {showInteractionHint ? (
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Open a folder to see what&apos;s inside.
+              Select an item for details, or hover for a quick explanation.
             </p>
           ) : null}
         </div>
@@ -219,7 +112,11 @@ export function RepositoryView({ repository }: { repository: RepositoryStructure
             No files were found on the default branch.
           </p>
         ) : (
-          <TreeList items={repository.tree} depth={0} topLevelOnly={repository.topLevelOnly} />
+          <RepositoryExplorer
+            key={`${repository.fullName}@${repository.defaultBranch}`}
+            items={repository.tree}
+            topLevelOnly={repository.topLevelOnly}
+          />
         )}
       </section>
     </article>

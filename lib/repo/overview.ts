@@ -1,5 +1,5 @@
 import type { TreeItem } from "./build-tree.ts";
-import { explainDirectory, explainFile, type ItemExplanation } from "./explanations.ts";
+import { explainTreeItem, type ItemExplanation } from "./explanations.ts";
 import { extractReadmeSummary, type RepositoryReadme } from "./readme.ts";
 
 export type OverviewSummarySource = "readme" | "description" | "none";
@@ -91,7 +91,7 @@ function buildOrganization(tree: TreeItem[], topLevelOnly: boolean): RepositoryO
     name: item.name,
     path: item.path,
     kind: "directory",
-    explanation: explainDirectory(item, { contentsAvailable: !topLevelOnly }),
+    explanation: explainTreeItem(item, { contentsAvailable: !topLevelOnly }),
   }));
 
   const keyFiles = rootFiles
@@ -106,7 +106,7 @@ function buildOrganization(tree: TreeItem[], topLevelOnly: boolean): RepositoryO
       name: item.name,
       path: item.path,
       kind: "file",
-      explanation: explainFile(item),
+      explanation: explainTreeItem(item),
     });
   }
 

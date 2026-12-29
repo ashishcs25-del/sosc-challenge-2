@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { TreeItem } from "../lib/repo/build-tree.ts";
-import { explainDirectory, explainFile } from "../lib/repo/explanations.ts";
+import {
+  explainDirectory,
+  explainFile,
+  explainTreeItem,
+} from "../lib/repo/explanations.ts";
 
 function file(path: string, size = 10): TreeItem {
   return {
@@ -170,4 +174,15 @@ test("marks weaker extension-based inferences as guesses and gives up when evide
   const noExtension = explainFile(file("mystery"));
   assert.equal(noExtension.confidence, "unknown");
   assert.match(noExtension.text, /not enough information/i);
+});
+
+test("explains files and folders through the same shared entry point", () => {
+  assert.deepEqual(explainTreeItem(dir("src")), explainDirectory(dir("src")));
+  assert.deepEqual(explainTreeItem(file("package.json")), explainFile(file("package.json")));
+
+  const unloaded = dir("mystery");
+  assert.deepEqual(
+    explainTreeItem(unloaded, { contentsAvailable: false }),
+    explainDirectory(unloaded, { contentsAvailable: false }),
+  );
 });

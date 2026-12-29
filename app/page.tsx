@@ -169,7 +169,7 @@ function RepoLookupFallback() {
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <div className="relative isolate flex min-h-full flex-col overflow-hidden">
+    <div className="relative isolate flex min-h-full flex-col overflow-x-clip">
       <div
         aria-hidden="true"
         className="absolute inset-x-0 top-0 -z-10 h-96 bg-linear-to-b from-emerald-50/90 via-white to-zinc-50 dark:from-emerald-950/25 dark:via-zinc-950 dark:to-zinc-950"

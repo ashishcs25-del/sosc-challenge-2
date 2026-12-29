@@ -900,3 +900,18 @@ export function explainDirectory(
 
   return explainUnknownDirectory(item, contentsAvailable);
 }
+
+/**
+ * Shared entry point for explaining any tree item. Keeps files and folders on
+ * the same rule engine wherever explanations are displayed.
+ */
+export function explainTreeItem(
+  item: TreeItem,
+  options: DirectoryExplanationOptions = {},
+): ItemExplanation {
+  if (item.kind === "directory") {
+    return explainDirectory(item, options);
+  }
+
+  return explainFile(item);
+}

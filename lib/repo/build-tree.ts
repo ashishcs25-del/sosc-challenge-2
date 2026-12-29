@@ -147,3 +147,36 @@ export function countTree(items: TreeItem[]): TreeCounts {
 
   return { files, directories };
 }
+
+export interface DirectoryContentCounts {
+  files: number;
+  subfolders: number;
+}
+
+/**
+ * Counts every file and nested folder inside a folder. The folder itself is
+ * not included. Callers must not use this when folder contents were not
+ * loaded, such as top-level folders in the large-repository fallback.
+ */
+export function countDirectoryContents(directory: TreeItem): DirectoryContentCounts {
+  let files = 0;
+  let subfolders = 0;
+  const stack = [...directory.children];
+
+  while (stack.length > 0) {
+    const item = stack.pop();
+
+    if (!item) {
+      continue;
+    }
+
+    if (item.kind === "file") {
+      files += 1;
+    } else {
+      subfolders += 1;
+      stack.push(...item.children);
+    }
+  }
+
+  return { files, subfolders };
+}
